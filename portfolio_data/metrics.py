@@ -3,22 +3,39 @@ import pandas as pd
 import psycopg
 from portfolio_data import dal
 from cash_drop_util import _cash_drop
+from datetime import datetime
+
 
 
 def _cashless_wrapper(returns_func, conn_str: str, tickers: list) -> tuple[pd.DataFrame, pd.Series]:
       returns_df, S_0 = returns_func(conn_str, tickers)
       return _cash_drop(returns_df), _cash_drop(S_0)
 
-def _returns(conn_str: str, tickers: list) ->pd.DataFrame:
+def _returns(conn_str: str, tickers: list, period : str ="3y") ->pd.DataFrame:  
+     time_unit = period[-1]
+     time_value = int(period[:-1])
+     yesterday = datetime.today() - pd.DateOffset(days=1)
+     if time_unit == "y":
+        start_date = yesterday - pd.DateOffset(years=time_value)
+     elif time_unit == "m":
+        start_date = yesterday - pd.DateOffset(months=time_value)
+     elif time_unit == "d":
+        start_date = yesterday - pd.DateOffset(days=time_value)
+     else:
+        raise ValueError(f"Error, unsupported period format: {period}")
+     returns_start_date = start_date
+
+
+
      with psycopg.connect(conn_str) as conn:
                  with conn.cursor() as cur:
                      ticker_dat_query = """
                              SELECT ticker, date, close
                              FROM prices
-                             WHERE ticker = ANY(%s) AND date >= CURRENT_DATE - INTERVAL '3 years'
+                             WHERE ticker = ANY(%s) AND date >= %s
                              ORDER BY date ASC, ticker ASC;
                              """
-                     cur.execute(ticker_dat_query, (tickers,))                 
+                     cur.execute(ticker_dat_query, (tickers, returns_start_date))                 
                      ticker_dat_df = pd.DataFrame(cur.fetchall(), columns = [ "ticker", "date", "close"])
      
                      ticker_dat_df["close"] = ticker_dat_df["close"].astype(float)
@@ -55,7 +72,7 @@ def log_returns_cashless(conn_str: str, tickers: list):
 def sharpe(conn_str, account_id, period="3y"):
      holdings_df = dal.get_holdings_dat(conn_str, account_id)
      indexed_holdings_df = holdings_df.set_index('ticker')
-     standard_returns_df_wide, current_prices = standard_returns(conn_str, holdings_df["ticker"].tolist())
+     standard_returns_df_wide, S_0 = standard_returns(conn_str, holdings_df["ticker"].tolist())
 
      tbill_13w_dat_df = dal.get_tbill_13w(conn_str, period)
      tbill_13w_dat_df['date'] = pd.to_datetime(tbill_13w_dat_df['date'])

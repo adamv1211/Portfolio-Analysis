@@ -47,7 +47,14 @@ def get_recent_prices(conn_str, tickers) -> dict[str, float]:
 
 
 def get_tbill_13w(conn_str, period ="3y") -> pd.DataFrame:
-     pg_period = period.replace("y", " years")
+     time_unit = period[-1]
+     time_value = period[:-1]
+     unit_map = {
+          "y": "years" if int(time_value) != 1 else "year",
+          "m": "months" if int(time_value) != 1 else "month",
+          "d": "days" if int(time_value) != 1 else "day",
+     }
+     pg_period = f"{time_value} {unit_map[time_unit]}"
      with psycopg.connect(conn_str) as conn:
           with conn.cursor() as cur:
                tbill_13w_dat_query = """
