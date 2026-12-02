@@ -1,7 +1,4 @@
-import argparse
 import os
-import yfinance as yf
-import psycopg
 from db_functions import db_setup, db_update 
 from models import gbm, jump_diffusion
 from portfolio_data import dal, metrics
@@ -67,46 +64,33 @@ def main():
         db_setup.seed_holdings(conn_str, common_tickers_list)
         print("ALL TABLES MADE SUCCESSFULLY")
 
-    account_number = 1
-    N=10000 # Number of Sims
-    T=252 # T = DAYS (time steps)
 
-    print("Recent prices")
-    print(dal.get_recent_prices(conn_str, tickers_in_use))
-    print("Holdings")
-    print(dal.get_holdings_dat(conn_str, account_number))
-    print("13 week tBill")
-    print(dal.get_tbill_13w(conn_str))
-    print("VaR")
-    print(metrics.value_at_risk_parametric(conn_str, account_number))
-    print("Sharpe Ratio")
-    print(metrics.sharpe(conn_str, account_number))
-    print("gbm discrete")
-    print(gbm.gbm_discrete(conn_str, account_number, N, T, False))
-    print("gbm closed")
-    print(gbm.gbm_closed(conn_str, account_number, N, T, False))
-    print("Sortino_discrete")
-    print(metrics.sortino_discrete(conn_str, account_number))
-    print("jump_diffusion_discrete") 
-    print(jump_diffusion.jump_diffusion_discrete(conn_str, account_number, N, T))
+    run_cli(conn_str)
+
+    # account_number = 1
+    # N=10000 # Number of Sims
+    # T=252 # T = DAYS (time steps)
+    # print("Recent prices")
+    # print(dal.get_recent_prices(conn_str, tickers_in_use))
+    # print("Holdings")
+    # print(dal.get_holdings_dat(conn_str, account_number))
+    # print("13 week tBill")
+    # print(dal.get_tbill_13w(conn_str))
+    # print("VaR")
+    # print(metrics.value_at_risk_parametric(conn_str, account_number))
+    # print("Sharpe Ratio")
+    # print(metrics.sharpe(conn_str, account_number))
+    # print("gbm discrete")
+    # print(gbm.gbm_discrete(conn_str, account_number, N, T, False))
+    # print("gbm closed")
+    # print(gbm.gbm_closed(conn_str, account_number, N, T, False))
+    # print("Sortino_discrete")
+    # print(metrics.sortino_discrete(conn_str, account_number))
+    # print("jump_diffusion_discrete") 
+    # print(jump_diffusion.jump_diffusion_discrete(conn_str, account_number, N, T))
 
 
 
-    #######################################################
-    #Currenlty working on adding in cli functionality. I put a pin in this to fix some other issues first
-    #######################################################
-    # parser = argparse.ArgumentParser(description = "CLI")
-    # subparsers = parser.add_subparsers(dest="command", required=True)
-
-    # holdings_parser = subparsers.add_parser("holdings", help="Fetch holdings for an account")
-    # holdings_parser.add_argument("account_id", help="account id")
-    # holdings_parser.add_argument("--conn_str", default=None, help="Postgres connection string")
-    # holdings_parser.add_argument("--cashless", action="store_true", help="Holdings with cash excluded")
-    # holdings_parser.set_defaults(func=cmd_get_holdings)
-    # args = parser.parse_args()
-    # args.func(args)
-
-    
 
 if __name__ == "__main__":
     main()

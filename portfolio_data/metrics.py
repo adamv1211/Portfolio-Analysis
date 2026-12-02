@@ -117,11 +117,11 @@ def value_at_risk_parametric(conn_str, account_id, p=0.95, T=252) -> dict:
           z = -z
      print(z)
      
-     weighted_returns = log_returns_df_wide.dot(indexed_holdings_df['weight'])
+     weighted_returns = log_returns_df_wide.dot(indexed_holdings_df["weight"])
      mu = weighted_returns.mean()
      sigma = weighted_returns.std()
      VaR_percent = -1 * (mu * T + z*sigma*np.sqrt(T))
-     VaR_dollar = (np.exp(VaR_percent) -1)* indexed_holdings_df['value'].sum()
+     VaR_dollar = (np.exp(VaR_percent) -1)* indexed_holdings_df["value"].sum()
 
      return {
           "VaR_value": abs(VaR_dollar),

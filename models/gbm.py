@@ -14,7 +14,7 @@ if full_display:
     pd.set_option("display.max_columns", None)
     pd.set_option("display.width", 1000)
 
-def gbm_discrete(conn_str, account_id, N, T, graph=False):
+def gbm_discrete(conn_str, account_id, N=1000, T=252, graph=False):
     holdings_df = dal.get_holdings_dat_cashless(conn_str, account_id)
     indexed_holdings_df = holdings_df.set_index('ticker')
 
