@@ -44,12 +44,13 @@ def main():
 
     tickers_in_use.sort()
     period = "10y"
+    num_customers = 5000
 
 
     if force_rebuild:
         rebuild = True
     else:
-        rebuild = db_setup.db_ready_check(conn_str, db_name, tickers_in_use, common_tickers_list, period)
+        rebuild = db_setup.db_ready_check(conn_str, db_name, tickers_in_use, common_tickers_list, period, num_customers)
 
     if not rebuild:
         db_update.update_prices(conn_str)
@@ -57,8 +58,8 @@ def main():
     else:
         db_setup.db_reset(db_name, admin_conn_str)
         db_setup.db_create(db_name, db_user, admin_conn_str)
-        db_setup.seed_customers(conn_str)
-        db_setup.seed_accounts(conn_str)
+        db_setup.seed_customers(conn_str, num_customers)
+        db_setup.seed_accounts(conn_str, num_customers)
         db_setup.seed_assets(conn_str, tickers_in_use)
         db_setup.seed_prices(conn_str, tickers_in_use, period)
         db_setup.seed_holdings(conn_str, common_tickers_list)
@@ -66,30 +67,6 @@ def main():
 
 
     run_cli(conn_str)
-
-    # account_number = 1
-    # N=10000 # Number of Sims
-    # T=252 # T = DAYS (time steps)
-    # print("Recent prices")
-    # print(dal.get_recent_prices(conn_str, tickers_in_use))
-    # print("Holdings")
-    # print(dal.get_holdings_dat(conn_str, account_number))
-    # print("13 week tBill")
-    # print(dal.get_tbill_13w(conn_str))
-    # print("VaR")
-    # print(metrics.value_at_risk_parametric(conn_str, account_number))
-    # print("Sharpe Ratio")
-    # print(metrics.sharpe(conn_str, account_number))
-    # print("gbm discrete")
-    # print(gbm.gbm_discrete(conn_str, account_number, N, T, False))
-    # print("gbm closed")
-    # print(gbm.gbm_closed(conn_str, account_number, N, T, False))
-    # print("Sortino_discrete")
-    # print(metrics.sortino_discrete(conn_str, account_number))
-    # print("jump_diffusion_discrete") 
-    # print(jump_diffusion.jump_diffusion_discrete(conn_str, account_number, N, T))
-
-
 
 
 if __name__ == "__main__":

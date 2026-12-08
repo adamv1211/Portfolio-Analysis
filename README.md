@@ -38,32 +38,39 @@ Storage: PostgreSQL database managed via psycopg3, featuring optimized schema de
 
 Models:
 
-Jump_diffusion_discrete
+`Jump_diffusion_discrete`
 
-The closed form of Merton's jump diffusion is a popular option pricing model. Since I do not import option prices (yet) I implemented the discrete form to simulate stock price trajectories. Log returns were used so the formula may be slightly different than some textbook variants.
+The closed form of Merton's jump diffusion is a popular European option pricing model. Since I do not import option prices, I implemented the discrete form to simulate daily stock price paths. Log returns were used so the formula may be slightly different than some textbook variants.
 
 $$\Delta \ln S_{i, t} = \left (\mu_i - \frac{1}{2}\sigma_i^2 \right) \Delta t + \sigma_i \sqrt{\Delta t} W_{i, t} + J_{i, t}$$
 
 In the code, `jump_increments = jump_occurs * jump_sizes` multiplies each jump draw by a Bernoulli jump indicator, so only steps where a jump triggers add a jump return.
 
 Compounding returns
+
 $$\ln S_{i, t} = \ln S_{i, 0} + \sum_{k=1}^{t} \Delta \ln S_{i, k}$$
 
 In the code, `total_log_increments = diffusion_increments + jump_increments` adds each step's diffusive log return and jump log return while `cum_log_increments = np.cumsum(total_log_increments, axis=1)` accumulates those combined log-returns along the time axis for every path and asset at once. 
 
 Asset price level conversion 
+
 $$S_{i, t} = S_{i, 0} \exp(\ln S_{i, t})$$
 
 and finally, new estimated portfolio value
+
 $$V_T = S_T \cdot \text{shares} = \sum_{i=1}^{N} S_{i, T} \times \text{shares}_i$$
 
 gbm.py: Includes discrete and closed-form Geometric Brownian Motion. 
 
-Closed form:
+`gbm_closed`:
+
 Log returns were used here so ito's Lemma was not needed.
+
 $$V_{\text{portfolio}} = \sum_{i} q_i S_{i,0} \exp\left(\mu_i T + \sigma_i \sqrt{T} Z_i \right)$$
 
 The discrete function uses a modified version of the closed form function:
+
+`gbm_discrete`
 
 $$V{(n)} = \sum_{i} q_i S_{i, 0} \exp\left(\sum_{k=1}^{T}( \mu_i + \sigma_i W_{i, k}^{(n)})\right)$$
 
@@ -72,10 +79,10 @@ metrics.py: A statistical engine for calculating Sharpe Ratios, Log-Returns, and
 
 The following functions are used for arithmetic and logarithmic returns. Currently they are not intended to be called alone, and are meant to be used in addition to other functions such as GBM or finding Sharpe ratio. This may change in a later update.
 
-standard_returns(conn_str, tickers)
+`standard_returns()`
 
 
-log_returns(conn_str, tickers)
+`log_returns()`
 
 Sortino ratio:
 
@@ -97,28 +104,17 @@ For the Z score, I used an approximation found in "Handbook of Mathematical Func
 $$\text{VaR}= \left( \exp\left( -\left( \mu_p T + z \sigma_p \sqrt{T} \right) \right) - 1 \right) V_0$$
 
 
-db_setup.py: 
-Includes functions for setting up database and seeding tables.
 
-The following functions are for creating and resetting the database. 
-db_reset
-db_create
+At the start of main, database variables values are initialized from your env file. Once again, if you are running this yourself make sure to set your username and password in both postgres and in the env.
 
-The following functions are used to seed the created tables.
+Next the program runs a function db_ready_check() to determine if any tables or the database itself is missing. If any tables are missing it attepts to rebuild what is missing, and only if that fails or the database itself is missing, will it rebuild everything. 
 
+When choosing which tickers to pull from yfinance it currently chooses to downlaod data for tickers used in my random account generation. I do have a function to grab a master list from EGDAR however I havn't decided how I want to use this at this time.
 
-seed_customers
+On subsequent runs the program will run update_prices() which fills in price history up to the prior day's closeing price. 
 
 
-seed_accounts 
-
-
-seed_assets 
-
-
-seed_prices 
-
-seed_holdings - Adds randomized holdings for accounts.
+`seed_holdings()` - Adds randomized holdings for accounts.
 Accounts are given at least 4 assets from the chosen list of securities added to the assets table.
 Crypto assets limited to 0.1 to 3.0
 while standard equities are randomized from 1 - 1500

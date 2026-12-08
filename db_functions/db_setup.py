@@ -28,7 +28,7 @@ def db_create(db_name, db_user, admin_conn_str):
             except psycopg.errors.DuplicateDatabase:
                 pass
 
-def db_ready_check(conn_str, db_name, tickers_in_use, common_ticker_list, period):
+def db_ready_check(conn_str, db_name, tickers_in_use, common_ticker_list, period, num_customers):
         rebuild = False
         try:
             with psycopg.connect(conn_str) as conn:
@@ -47,8 +47,8 @@ def db_ready_check(conn_str, db_name, tickers_in_use, common_ticker_list, period
                         else:
                             print(f"Tables missing: {missing_tables} ....rebuilding")
                             seed_tasks = {
-                                "customers": partial(seed_customers, conn_str),
-                                "accounts": partial(seed_accounts, conn_str),
+                                "customers": partial(seed_customers, conn_str, num_customers),
+                                "accounts": partial(seed_accounts, conn_str, num_customers),
                                 "assets": partial(seed_assets, conn_str, tickers_in_use),
                                 "prices": partial(seed_prices, conn_str, tickers_in_use, period),
                                 "holdings": partial(seed_holdings, conn_str, common_ticker_list)
@@ -63,12 +63,12 @@ def db_ready_check(conn_str, db_name, tickers_in_use, common_ticker_list, period
         return rebuild
 
 
-def seed_customers(conn_str):
+def seed_customers(conn_str, num_customers):
     Faker.seed(2401)
     fake = Faker()
     
     customers = []
-    for i in range(1000):
+    for i in range(num_customers):
         customers.append({
             "customer_id": i + 1,
             "name": fake.name(),
@@ -110,12 +110,12 @@ def seed_customers(conn_str):
             cur.executemany(insert_query, customer_insert_data)
 
 
-def seed_accounts(conn_str):
+def seed_accounts(conn_str, num_customers):
 
     accounts = []
     archetypes = ["conservative", "moderate", "aggressive", "crypto"]
     starting_amounts = [25000.0, 50000.0, 100000.0, 150000.0, 200000.0, 250000.0, 500000.0, 750000.0, 1000000.0, 1500000.0]
-    for i in range(1, 1001):
+    for i in range(1, num_customers +1):
         accounts.append((
             i,
             "Individual Brokerage",

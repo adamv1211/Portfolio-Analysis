@@ -42,9 +42,9 @@ class portfolio_base:
         holdings.append(("CASH-USD", round(cash,2)))
 
         return holdings
-    
-
-
+####################################################################################################
+# The function seed_accounts() in db_setup.py must be updated to include any new archtypes you add
+####################################################################################################
 class portfolio_conservative(portfolio_base):
     alpha = 3.0
     market_etf_k = 1
